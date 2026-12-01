@@ -1,15 +1,13 @@
-"""HWPX(한컴 오피스 XML) 파서 — ZIP + section*.xml에서 텍스트 추출."""
+"""HWPX (Hangul Office XML) parser — text from ZIP + section*.xml."""
 from __future__ import annotations
 
 import io
 import re
 import zipfile
-from typing import Optional
 from xml.etree import ElementTree as ET
 
 from research_memory.engine.docsim.models.schemas import ParseResult
-from research_memory.engine.docsim.parsers.common import build_text_records, maybe_image_record, resolve_image_mins
-from research_memory.engine.docsim.parsers.image_parser import bytes_to_image
+from research_memory.engine.docsim.parsers.common import build_text_records
 
 _SECTION_NAME = re.compile(r"Contents/section\d+\.xml$", re.IGNORECASE)
 
@@ -47,12 +45,7 @@ def parse_hwpx(
     file_name: str,
     file_bytes: bytes,
     min_sentence_length: int = 8,
-    min_image_size: Optional[int] = None,
-    min_image_width: Optional[int] = None,
-    min_image_height: Optional[int] = None,
 ) -> ParseResult:
-    width_min, height_min = resolve_image_mins(min_image_size, min_image_width, min_image_height)
-
     try:
         zf = zipfile.ZipFile(io.BytesIO(file_bytes))
     except Exception as exc:  # noqa: BLE001
@@ -76,36 +69,6 @@ def parse_hwpx(
             paras = _section_paragraphs(zf.read(name))
             text = "\n".join(paras)
             units.append((idx, f"섹션 {idx}", text))
-
-        images = []
-        image_pos = 0
-        for name in zf.namelist():
-            lower = name.lower()
-            if not lower.startswith("bindata/") and "/bindata/" not in lower:
-                continue
-            if not lower.endswith((".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff")):
-                continue
-            try:
-                blob = zf.read(name)
-            except Exception:  # noqa: BLE001
-                continue
-            pil = bytes_to_image(blob)
-            if pil is None:
-                continue
-            w, h = pil.size
-            rec = maybe_image_record(
-                file_name=file_name,
-                location="문서 이미지",
-                image_id=f"{file_name}::img{image_pos}",
-                image_bytes=blob,
-                width=w,
-                height=h,
-                width_min=width_min,
-                height_min=height_min,
-            )
-            if rec:
-                images.append(rec)
-                image_pos += 1
     except Exception as exc:  # noqa: BLE001
         return ParseResult(
             file_name=file_name,
@@ -122,6 +85,5 @@ def parse_hwpx(
         file_name=file_name,
         success=True,
         sentences=sentences,
-        images=images,
         pages=pages,
     )

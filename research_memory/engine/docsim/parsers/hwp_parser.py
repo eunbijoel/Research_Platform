@@ -9,7 +9,6 @@ from __future__ import annotations
 import io
 import struct
 import zlib
-from typing import Optional
 
 import olefile
 
@@ -118,9 +117,6 @@ def parse_hwp(
     file_name: str,
     file_bytes: bytes,
     min_sentence_length: int = 8,
-    min_image_size: Optional[int] = None,  # noqa: ARG001
-    min_image_width: Optional[int] = None,  # noqa: ARG001
-    min_image_height: Optional[int] = None,  # noqa: ARG001
 ) -> ParseResult:
     # ZIP 기반 HWPX가 .hwp로 잘못 올라온 경우
     if file_bytes[:2] == b"PK":
@@ -130,9 +126,6 @@ def parse_hwp(
             file_name,
             file_bytes,
             min_sentence_length=min_sentence_length,
-            min_image_size=min_image_size,
-            min_image_width=min_image_width,
-            min_image_height=min_image_height,
         )
 
     try:
@@ -170,6 +163,5 @@ def parse_hwp(
         file_name=file_name,
         success=True,
         sentences=sentences,
-        images=[],
         pages=pages,
     )

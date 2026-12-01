@@ -1,28 +1,13 @@
-"""파서 공용: 페이지 텍스트 → 문장/페이지 레코드 변환."""
+"""Shared helpers: unit text → sentence/page records for Hangul parsers."""
 from __future__ import annotations
 
-from research_memory.engine.docsim.models.schemas import ImageRecord, PageRecord, SentenceRecord
-from research_memory.engine.docsim.utils.config import DEFAULT_MIN_IMAGE_HEIGHT, DEFAULT_MIN_IMAGE_WIDTH
+from research_memory.engine.docsim.models.schemas import PageRecord, SentenceRecord
 from research_memory.engine.docsim.utils.text_processing import (
     is_valid_sentence,
     make_sentence_id,
     normalize_whitespace,
     split_into_sentences,
 )
-
-
-def resolve_image_mins(
-    min_image_size: int | None,
-    min_image_width: int | None,
-    min_image_height: int | None,
-) -> tuple[int, int]:
-    width_min = min_image_width if min_image_width is not None else (
-        min_image_size if min_image_size is not None else DEFAULT_MIN_IMAGE_WIDTH
-    )
-    height_min = min_image_height if min_image_height is not None else (
-        min_image_size if min_image_size is not None else DEFAULT_MIN_IMAGE_HEIGHT
-    )
-    return width_min, height_min
 
 
 def build_text_records(
@@ -33,11 +18,7 @@ def build_text_records(
     min_sentence_length: int = 8,
     sentence_index_start: int = 0,
 ) -> tuple[list[SentenceRecord], list[PageRecord], int]:
-    """단위 텍스트 목록을 SentenceRecord / PageRecord로 변환합니다.
-
-    Args:
-        units: (page_number, location, raw_text) 목록
-    """
+    """Convert (page_number, location, raw_text) units into sentence/page records."""
     sentences: list[SentenceRecord] = []
     pages: list[PageRecord] = []
     sentence_index = sentence_index_start
@@ -70,26 +51,3 @@ def build_text_records(
             sentence_index += 1
 
     return sentences, pages, sentence_index
-
-
-def maybe_image_record(
-    *,
-    file_name: str,
-    location: str,
-    image_id: str,
-    image_bytes: bytes,
-    width: int,
-    height: int,
-    width_min: int,
-    height_min: int,
-) -> ImageRecord | None:
-    if not image_bytes or width < width_min or height < height_min:
-        return None
-    return ImageRecord(
-        file_name=file_name,
-        location=location,
-        image_id=image_id,
-        width=width,
-        height=height,
-        image_bytes=image_bytes,
-    )
