@@ -1767,8 +1767,6 @@ def _render_original_preview(doc: dict) -> None:
         return
 
     if kind == "doc":
-        from research_memory.pipeline.extractors import extract_chunks
-
         _ft, chunks, err = extract_chunks(path)
         if err and not chunks:
             st.warning(err or "구형 .doc 미리보기를 만들지 못했습니다.")
